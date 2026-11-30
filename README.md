@@ -62,7 +62,7 @@ For the 15,450 developers with 10+ contributions in the previous year:
 | v2 | Real target (follower bands), follower-derived inputs removed, proper CV | 63.6% ✅ |
 | **v3** | New scraper: stars, repo quality, 2 years of commits, PRs, issues and reviews. Monotonic model. New decline task | **68.8%** ✅ |
 
-v1 and v2 are kept on the `main` and `v2` branches.
+v1 and v2 are kept on the `v1` and `v2` branches.
 
 ---
 
