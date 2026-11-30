@@ -24,6 +24,9 @@ What to change:
   2. Publish more original work; forks alone don't build visibility.
 ```
 
+> 🤖 **Use these models in Claude:** [**GitHub Profile Audit**](https://github.com/tashok7003/github-profile-audit), a Claude plugin and skill that audits any GitHub profile with the models trained here and returns a ranked fix plan.
+> `/plugin install github-profile-audit --marketplace tashok7003/github-profile-audit`
+
 ---
 
 ## 📌 Problem Statement
@@ -203,6 +206,12 @@ If it stops (sleep, Ctrl+C, network), run the same command again and it continue
 
 ## 🛠️ Tech Stack
 Python · Pandas · NumPy · Scikit-learn · XGBoost (monotonic constraints) · SHAP · Matplotlib · Joblib · GitHub REST & GraphQL APIs · Pytest
+
+## 🤖 Deployment: Claude plugin
+
+The trained models power [**GitHub Profile Audit**](https://github.com/tashok7003/github-profile-audit), installable in Claude Code (`/plugin install github-profile-audit --marketplace tashok7003/github-profile-audit`) and the Claude app (skill ZIP).
+- The models are exported from this repo to JSON and scored in pure Python, so there's nothing to install. Its tests show identical predictions to the models here.
+- Each exported model records the commit of this repo it came from.
 
 ## 🧭 Limitations & Next Steps
 - **Sampling bias:** developers sampled via large OSS projects are more active than the average GitHub user (82% stayed active).
