@@ -168,8 +168,9 @@ The trade-off is 0.8 points of accuracy for explanations that are guaranteed to 
 ├── models/
 │   ├── visibility_risk_model.joblib      # v3, needs GITHUB_TOKEN
 │   ├── activity_decline_model.joblib     # v3, needs GITHUB_TOKEN
-│   └── visibility_risk_model_v2.joblib   # profile-only, works without a token
-├── reports/           # visibility metrics + plots; reports/decline/, reports/v2/
+│   ├── visibility_risk_model_no_token.joblib  # profile + repositories (no-token mode, 66.4%)
+│   └── visibility_risk_model_v2.joblib   # v2 profile-only model (followers-only target)
+├── reports/           # visibility metrics + plots; reports/decline/, reports/no_token/, reports/v2/
 ├── dataset/
 │   ├── developers_v3.csv                 # v3 dataset (anonymised)
 │   └── developers_features_engineered.csv  # v2 dataset
@@ -212,6 +213,7 @@ Python · Pandas · NumPy · Scikit-learn · XGBoost (monotonic constraints) · 
 The trained models power [**GitHub Profile Audit**](https://github.com/tashok7003/github-profile-audit), installable in Claude Code (`/plugin install github-profile-audit --marketplace tashok7003/github-profile-audit`) and the Claude app (skill ZIP).
 - The models are exported from this repo to JSON and scored in pure Python, so there's nothing to install. Its tests show identical predictions to the models here.
 - Each exported model records the commit of this repo it came from.
+- **No-token mode:** `python src/train.py --data dataset/developers_v3.csv --feature-set no-token` trains a model on the 26 signals GitHub's REST API returns without a token (profile + repositories). Test accuracy **66.4%** (baseline 41.0%, ROC-AUC 0.840), 2.4 points below the full model. The plugin uses it when no token is available.
 - **Live benchmark:** on 150 fresh, random GitHub users that weren't in the training data, visibility accuracy is **59.3%** (baseline 49.3%, severe errors 6.7%), 9.5 points below the test set. The training sample (contributors to large open-source projects) is more active than typical users. Retraining with random users is the next step.
 
 ## 🧭 Limitations & Next Steps
