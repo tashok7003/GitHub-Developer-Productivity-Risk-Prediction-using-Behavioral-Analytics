@@ -1,0 +1,108 @@
+{
+  "task": "visibility",
+  "selected_model": "XGBoost (monotonic, ordinal)",
+  "target": "combined: High = <20 followers AND <10 stars | Low = 100+ followers OR 100+ stars | Medium = rest",
+  "features": [
+    "public_repos",
+    "public_gists",
+    "total_projects",
+    "repos_per_year",
+    "project_density",
+    "repo_gist_ratio",
+    "account_age_days",
+    "following",
+    "bio_length",
+    "has_bio",
+    "has_company",
+    "has_location",
+    "hireable",
+    "profile_completeness",
+    "original_repos",
+    "fork_pct",
+    "pct_with_description",
+    "pct_with_topics",
+    "pct_with_license",
+    "pct_with_homepage",
+    "n_languages",
+    "days_since_last_push",
+    "repos_created_1y",
+    "has_profile_readme",
+    "has_blog",
+    "has_twitter"
+  ],
+  "models": {
+    "Baseline (majority class)": {
+      "deployable": false,
+      "cv_accuracy": 0.41016301427121277,
+      "cv_f1_macro": 0.19390808491418246,
+      "train_accuracy": 0.41016301427121277,
+      "test_accuracy": 0.410078815380941,
+      "test_f1_macro": 0.19387985546522132,
+      "test_roc_auc_ovr": 0.5
+    },
+    "Logistic Regression": {
+      "deployable": true,
+      "cv_accuracy": 0.6601779423180271,
+      "cv_f1_macro": 0.6470204152392957,
+      "train_accuracy": 0.6624470054338091,
+      "test_accuracy": 0.6670647241461667,
+      "test_f1_macro": 0.6566325914979579,
+      "test_roc_auc_ovr": 0.8369976312811728
+    },
+    "Random Forest": {
+      "deployable": false,
+      "cv_accuracy": 0.6596405326327104,
+      "cv_f1_macro": 0.6513062725876724,
+      "train_accuracy": 0.8949662626141995,
+      "test_accuracy": 0.6656317172199666,
+      "test_f1_macro": 0.6580719686085574,
+      "test_roc_auc_ovr": 0.837245614962509
+    },
+    "XGBoost": {
+      "deployable": false,
+      "cv_accuracy": 0.6703290141517884,
+      "cv_f1_macro": 0.66102995377196,
+      "train_accuracy": 0.7909476324117752,
+      "test_accuracy": 0.6720802483878672,
+      "test_f1_macro": 0.6645607886806802,
+      "test_roc_auc_ovr": 0.8433661132661446
+    },
+    "XGBoost (monotonic, ordinal)": {
+      "deployable": true,
+      "cv_accuracy": 0.6623275810592942,
+      "cv_f1_macro": 0.6551464008285562,
+      "train_accuracy": 0.7060966143189825,
+      "test_accuracy": 0.6637210413183664,
+      "test_f1_macro": 0.6578505476666371,
+      "test_roc_auc_ovr": 0.8401986850851942
+    }
+  },
+  "top_drivers": {
+    "account_age_days": 1.1015,
+    "total_projects": 1.0029,
+    "following": 0.8711,
+    "original_repos": 0.7827,
+    "pct_with_license": 0.6307,
+    "public_gists": 0.5906,
+    "pct_with_topics": 0.4838,
+    "pct_with_description": 0.3957,
+    "repo_gist_ratio": 0.3515,
+    "has_blog": 0.3234,
+    "has_twitter": 0.3226,
+    "bio_length": 0.3078,
+    "pct_with_homepage": 0.3042,
+    "has_company": 0.2601,
+    "public_repos": 0.241,
+    "days_since_last_push": 0.1828,
+    "hireable": 0.1813,
+    "project_density": 0.165,
+    "fork_pct": 0.1581,
+    "repos_per_year": 0.1276
+  },
+  "n_rows": 20934,
+  "class_balance": {
+    "High": 5814,
+    "Medium": 6534,
+    "Low": 8586
+  }
+}

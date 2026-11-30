@@ -46,6 +46,8 @@ TASKS = {
 }
 # Profile-only model (v2 data, works without a GitHub token) is kept next to the v3 model.
 PROFILE_ONLY_MODEL = "visibility_risk_model_v2.joblib"
+# No-token model (v3 data, profile + repository signals from the token-free REST API).
+NO_TOKEN_MODEL = "visibility_risk_model_no_token.joblib"
 
 # Backwards-compatible names used by the v2 notebook.
 CLASS_NAMES = TASKS["visibility"]["classes"]
@@ -154,9 +156,17 @@ SKEWED = (
 )
 
 
-def feature_list(df: pd.DataFrame, task: str = "visibility") -> list[str]:
+# No-token mode: everything GitHub's REST API returns without a token (profile and the
+# user's repository list). Excludes pinned repos (GraphQL only) and all contribution
+# activity (needs a token).
+NO_TOKEN_REPO_FEATURES = [c for c in REPO_FEATURES if c != "pinned_repos"]
+
+
+def feature_list(df: pd.DataFrame, task: str = "visibility", feature_set: str = "full") -> list[str]:
     if task == "decline":
         return [c for c in DECLINE_FEATURES if c in df.columns or c == "account_age_at_cutoff"]
+    if feature_set == "no-token":
+        return BASE_FEATURES + [c for c in NO_TOKEN_REPO_FEATURES if c in df.columns]
     return BASE_FEATURES + [c for c in REPO_FEATURES + ACTIVITY_FEATURES if c in df.columns]
 
 

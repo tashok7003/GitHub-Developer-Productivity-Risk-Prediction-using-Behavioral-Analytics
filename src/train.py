@@ -45,7 +45,7 @@ from xgboost import XGBClassifier
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from explain import contributions  # noqa: E402
-from features import (LEAKY, PROFILE_ONLY_MODEL, SKEWED, TASKS, engineer, feature_list,  # noqa: E402
+from features import (LEAKY, NO_TOKEN_MODEL, PROFILE_ONLY_MODEL, SKEWED, TASKS, engineer, feature_list,  # noqa: E402
                       target_for)
 from models import AtRiskModel, OrdinalMonotoneXGB, log1p_clip, visibility_directions  # noqa: E402
 
@@ -54,7 +54,7 @@ CV = StratifiedKFold(5, shuffle=True, random_state=SEED)
 
 
 # ---------------------------------------------------------------- data
-def load(path: Path, task: str):
+def load(path: Path, task: str, feature_set: str = "full"):
     df = pd.read_csv(path)
     n0 = len(df)
     if "type" in df:
@@ -67,7 +67,7 @@ def load(path: Path, task: str):
         print(f"{(~keep).sum():,} developers not eligible for this task (dropped)")
     df, y = df[keep], y[keep].astype(int)
     eng = engineer(df)
-    feats = feature_list(eng, task)
+    feats = feature_list(eng, task, feature_set)
     leaks = set(feats) & set(LEAKY[task])
     assert not leaks, f"leaky columns in features: {leaks}"
     print(f"Task: {task} | Target: {desc}")
@@ -222,6 +222,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default=ROOT / "dataset" / "developers_features_engineered.csv", type=Path)
     ap.add_argument("--task", choices=list(TASKS), default="visibility")
+    ap.add_argument("--feature-set", choices=["full", "no-token"], default="full",
+                    help="no-token: only signals GitHub's REST API returns without a token")
     args = ap.parse_args()
     cfg = TASKS[args.task]
     short = cfg["short"]
@@ -229,10 +231,14 @@ def main() -> None:
     reports = ROOT / cfg["report_dir"]
     reports.mkdir(parents=True, exist_ok=True)
 
-    X, y, target = load(args.data, args.task)
+    X, y, target = load(args.data, args.task, args.feature_set)
     feats = list(X.columns)
     model_file = cfg["model_file"]
-    if args.task == "visibility" and "original_repos" not in feats:   # v2 profile-only data
+    if args.task == "visibility" and args.feature_set == "no-token":
+        model_file = NO_TOKEN_MODEL
+        reports = ROOT / "reports" / "no_token"
+        reports.mkdir(parents=True, exist_ok=True)
+    elif args.task == "visibility" and "original_repos" not in feats:   # v2 profile-only data
         model_file = PROFILE_ONLY_MODEL
         reports = ROOT / "reports" / "v2"
         reports.mkdir(parents=True, exist_ok=True)
@@ -248,6 +254,7 @@ def main() -> None:
         "task": args.task, "model": final, "model_name": best_name, "features": feats,
         "target": target, "class_names": cfg["classes"], "class_short": short,
         "threshold": threshold,
+        "feature_set": args.feature_set,
         "needs_graphql": any(c.endswith(("_90d", "_1y")) or c in ("original_repos", "pinned_repos")
                              for c in feats),
         "train_rows": int(len(X)), "data_file": args.data.name,

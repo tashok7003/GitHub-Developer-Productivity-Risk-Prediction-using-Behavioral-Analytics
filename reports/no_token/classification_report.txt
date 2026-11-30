@@ -1,0 +1,12 @@
+XGBoost (monotonic, ordinal)
+combined: High = <20 followers AND <10 stars | Low = 100+ followers OR 100+ stars | Medium = rest
+
+                            precision    recall  f1-score   support
+
+High Risk (low visibility)       0.71      0.73      0.72      1163
+               Medium Risk       0.50      0.51      0.51      1307
+Low Risk (high visibility)       0.75      0.74      0.75      1717
+
+                  accuracy                           0.66      4187
+                 macro avg       0.66      0.66      0.66      4187
+              weighted avg       0.66      0.66      0.66      4187
