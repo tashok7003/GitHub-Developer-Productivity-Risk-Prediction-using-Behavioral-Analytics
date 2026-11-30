@@ -1,0 +1,110 @@
+{
+  "task": "decline",
+  "selected_model": "XGBoost (weighted)",
+  "target": "At risk = this year's contributions < 50% of last year's | Active = rest (only developers with 10+ contributions the year before)",
+  "features": [
+    "commits_prev_1y",
+    "prs_prev_1y",
+    "issues_prev_1y",
+    "reviews_prev_1y",
+    "repos_contributed_prev_1y",
+    "private_contribs_prev_1y",
+    "contributions_prev_1y",
+    "active_days_prev_1y",
+    "longest_streak_prev_1y",
+    "account_age_at_cutoff",
+    "bio_length",
+    "has_bio",
+    "has_company",
+    "has_location",
+    "hireable",
+    "has_blog",
+    "has_twitter"
+  ],
+  "models": {
+    "Baseline (prior)": {
+      "cv_pr_auc": 0.17922333017886977,
+      "cv_roc_auc": 0.4997800624081814,
+      "threshold": 0.17920711974110032,
+      "test_pr_auc": 0.17928802588996764,
+      "test_roc_auc": 0.5,
+      "test_precision_at_risk": 0.17928802588996764,
+      "test_recall_at_risk": 1.0,
+      "test_f1_at_risk": 0.3040614709110867,
+      "test_accuracy": 0.17928802588996764,
+      "at_risk_rate": 0.17928802588996764
+    },
+    "Logistic Regression (balanced)": {
+      "cv_pr_auc": 0.29181432621813,
+      "cv_roc_auc": 0.6796402561240874,
+      "threshold": 0.5125206306695778,
+      "test_pr_auc": 0.28169999508134036,
+      "test_roc_auc": 0.668173962805635,
+      "test_precision_at_risk": 0.2568951930654058,
+      "test_recall_at_risk": 0.5884476534296029,
+      "test_f1_at_risk": 0.35765222161272625,
+      "test_accuracy": 0.6210355987055016,
+      "at_risk_rate": 0.17928802588996764
+    },
+    "Random Forest (balanced)": {
+      "cv_pr_auc": 0.2978486797328218,
+      "cv_roc_auc": 0.6836772942551448,
+      "threshold": 0.4735331000536277,
+      "test_pr_auc": 0.2874077198002113,
+      "test_roc_auc": 0.6769088305299003,
+      "test_precision_at_risk": 0.271523178807947,
+      "test_recall_at_risk": 0.592057761732852,
+      "test_f1_at_risk": 0.37230419977298523,
+      "test_accuracy": 0.6420711974110033,
+      "at_risk_rate": 0.17928802588996764
+    },
+    "XGBoost": {
+      "cv_pr_auc": 0.2927773526904575,
+      "cv_roc_auc": 0.6800995715843478,
+      "threshold": 0.1910151243209839,
+      "test_pr_auc": 0.2836956604667794,
+      "test_roc_auc": 0.6809388843968158,
+      "test_precision_at_risk": 0.2737341772151899,
+      "test_recall_at_risk": 0.6245487364620939,
+      "test_f1_at_risk": 0.38063806380638066,
+      "test_accuracy": 0.6355987055016181,
+      "at_risk_rate": 0.17928802588996764
+    },
+    "XGBoost (weighted)": {
+      "cv_pr_auc": 0.2979741485393247,
+      "cv_roc_auc": 0.6798826145383731,
+      "threshold": 0.4763582646846771,
+      "test_pr_auc": 0.28533914852844483,
+      "test_roc_auc": 0.6815702262865995,
+      "test_precision_at_risk": 0.26705796038151136,
+      "test_recall_at_risk": 0.6570397111913358,
+      "test_f1_at_risk": 0.3797600417318727,
+      "test_accuracy": 0.615210355987055,
+      "at_risk_rate": 0.17928802588996764
+    }
+  },
+  "top_drivers": {
+    "active_days_prev_1y": 0.6241000294685364,
+    "private_contribs_prev_1y": 0.3231000006198883,
+    "account_age_at_cutoff": 0.18559999763965607,
+    "longest_streak_prev_1y": 0.1462000012397766,
+    "has_company": 0.1340000033378601,
+    "repos_contributed_prev_1y": 0.1273999959230423,
+    "contributions_prev_1y": 0.10249999910593033,
+    "commits_prev_1y": 0.0885000005364418,
+    "prs_prev_1y": 0.08179999887943268,
+    "reviews_prev_1y": 0.07270000129938126,
+    "issues_prev_1y": 0.05790000036358833,
+    "has_blog": 0.05660000070929527,
+    "bio_length": 0.05180000141263008,
+    "has_twitter": 0.04650000110268593,
+    "hireable": 0.01269999984651804,
+    "has_location": 0.010700000450015068,
+    "has_bio": 0.0017000000225380063
+  },
+  "n_rows": 15450,
+  "class_balance": {
+    "At risk": 2770,
+    "Active": 12680
+  }
+}

@@ -1,178 +1,214 @@
-# 👨‍💻 GitHub Developer Visibility Risk Prediction
-### Behavioral analytics on 21,000 real GitHub developer profiles: leak-free, explainable, deployable
+# 👨‍💻 GitHub Developer Risk Prediction using Behavioral Analytics
+### 20,934 real GitHub developers · profile, repository and contribution data · leak-free, explainable, deployable
 
-Predicts whether a GitHub profile is at risk of **low visibility** (few followers), using only signals the developer controls: publishing cadence, gists, networking, account history and profile completeness. It then explains **which signals raise or lower the risk** and what to change.
+Two models built on data I collected myself through GitHub's REST and GraphQL APIs:
+
+| Model | Question it answers | Result (held-out test set) |
+|---|---|---|
+| **Visibility risk** | Will this developer *and their work* go unnoticed? | **68.9% accuracy** on 3 classes (baseline 41.0%), ROC-AUC **0.852** |
+| **Activity decline risk** | Will a developer who was active last year slow down this year? | Catches **66%** of at-risk developers at **1.5×** the base-rate precision, ROC-AUC **0.682** |
 
 ```text
 $ python src/predict.py --username <github-user>
 
-GitHub visibility risk for @example-fresher: HIGH
-  probabilities  High 88% | Medium 11% | Low 0%
+GitHub visibility risk for @<user>: HIGH
+  probabilities  High 84% | Medium 13% | Low 3%
 Pushing risk UP:
-  - Public repos created per year: 1.702
-  - Public gists: 0
-  - Developers you follow: 2
+  - Total public projects: 3
+  - Original (non-fork) repos: 3
+Pulling risk DOWN:
+  - Bio length: 143
+  - Original repos with topics (%): 33.3
 What to change:
-  1. Ship small public projects more regularly; one solid repo a month beats a burst of forks.
-  2. Share useful snippets as gists (SQL queries, configs, scripts).
-  3. Engage with the community: follow developers and projects in your field.
+  1. Publish more of your own work publicly: repos for projects, gists for snippets.
+  2. Publish more original work; forks alone don't build visibility.
 ```
 
 ---
 
 ## 📌 Problem Statement
 
-Recruiters and hiring tools use GitHub as a first filter, and follower count is the most visible signal of a developer's reach. Many capable developers, especially freshers, have profiles that get little traction and don't know which of their habits cause it.
+Recruiters and hiring tools use GitHub as a first filter. Many capable developers, especially freshers, have profiles that get little traction and don't know which of their habits cause it. Separately, engineering and open-source teams want early warning when an active contributor is slowing down.
 
-**Objective:** Classify a developer's **visibility risk** into three classes, and explain the prediction:
+### Task 1: Visibility risk (3 ordered classes)
 
-| Class | Followers | Meaning |
+Visibility has two sides: **followers** measure interest in the *person*, and **stars** measure interest in their *work*.
+
+| Class | Rule | Share |
 |---|---|---|
-| 🔴 High risk | 0–19 | Profile is unlikely to be noticed |
-| 🟡 Medium risk | 20–99 | Some traction |
-| 🟢 Low risk | 100+ | Strong community visibility |
+| 🔴 High risk | < 20 followers **and** < 10 stars | 27.8% |
+| 🟡 Medium risk | everything else | 31.2% |
+| 🟢 Low risk | 100+ followers **or** 100+ stars | 41.0% |
 
-**Leakage rule:** the target is built from `followers`, so **no follower-derived feature is a model input**. This is enforced by an assertion in training and by unit tests.
+**Inputs (54):** profile, repository quality, and contribution activity. **Never** followers, stars or forks received, because those define the target.
 
-### v3: stars, commits and activity (in progress)
+### Task 2: Activity decline risk (binary)
 
-v3 extends the project in two directions. The v3 scraper is ready; its results will be added after collection.
+For the 15,450 developers with 10+ contributions in the previous year:
+- **At risk** (17.9%): this year's contributions are below 50% of last year's.
+- **Active**: everything else.
 
-| Task | Question | Target | Inputs |
-|---|---|---|---|
-| **Visibility risk** (upgraded) | Will the developer *and their work* go unnoticed? | 🔴 High = <20 followers **and** <10 stars · 🟢 Low = 100+ followers **or** 100+ stars · 🟡 Medium = rest | Profile + repo quality + commits, PRs, issues, reviews, active days (never followers, stars or forks received) |
-| **Activity decline risk** (new) | Will a developer who was active last year slow down or stop? | ⚫ Inactive = 0 contributions this year · 🟠 Declining = <50% of last year · 🟢 Active = rest | **Only the previous year's** activity and stable profile facts, so nothing from the outcome year leaks in |
+**Inputs (17):** *only* the previous year's activity plus stable profile facts. Nothing from the outcome year can leak into the prediction.
+
+**Leakage guards:** each task has an explicit list of forbidden columns. Training asserts against it, and unit tests check it.
 
 ---
 
-## ⚠️ What changed from v1 (and why)
+## 🧬 Project evolution (and an honest lesson)
 
-v1 reported **~99% accuracy**, but that was **target leakage**. Its label (`stability_score`) was a weighted sum of `popularity_score`, `project_density`, `experience_score` and `engagement_index`, and those same columns were used as model inputs. A depth-2 decision tree on that formula alone scores **99.98%**, so the models were relearning a formula rather than predicting anything.
+| Version | What changed | Accuracy |
+|---|---|---|
+| v1 | Label (`stability_score`) was computed *from the model's own inputs* | 99% ❌ (target leakage: a depth-2 tree on the formula alone scores 99.98%) |
+| v2 | Real target (follower bands), follower-derived inputs removed, proper CV | 63.6% ✅ |
+| **v3** | New scraper: stars, repo quality, 2 years of commits, PRs, issues and reviews. Monotonic model. New decline task | **68.9%** ✅ |
 
-v2 fixes it:
-- A **real outcome** (follower band) as the target, with all follower-derived inputs removed
-- Bot accounts removed, stratified split, **5-fold CV on train only**, model picked by CV and never by test score
-- A majority-class baseline to show the real lift
-- SHAP explainability, a saved model, a prediction CLI and tests
-
-The v1 notebook is kept in [`legacy/`](legacy/) for transparency.
+v1 and v2 are kept on the `main` and `v2` branches.
 
 ---
 
 ## 📊 Dataset
 
-- **20,964 developers** (21,000 collected, minus 36 bots), from a Feb 2026 snapshot
-- Collected by seeding with contributors of TensorFlow, PyTorch, VS Code, React, Go, Rust, Kubernetes and Spark, then expanding one hop through their contributors' repos ([`src/collect.py`](src/collect.py))
-- Personal identifiers (usernames, names, company/location text) are **not** redistributed; only numeric and boolean signals are kept
-
-**Model inputs (14):** `public_repos`, `public_gists`, `total_projects`, `repos_per_year`, `project_density`, `repo_gist_ratio`, `account_age_days`, `following`, `bio_length`, `has_bio`, `has_company`, `has_location`, `hireable`, `profile_completeness`
+- **20,934 developers**, collected 29–30 Nov 2026 with [`src/collect.py`](src/collect.py) (resumable, rate-limit aware)
+- **Sampling:** contributors of TensorFlow, PyTorch, VS Code, React, Go, Rust, Kubernetes and Spark, expanded breadth-first through their repositories' contributors
+- **One GraphQL call per developer:**
+  - profile
+  - up to 100 original repos: stars, forks, descriptions, topics, licenses, demo links, languages, last push, pinned repos, profile README
+  - contribution activity (commits, PRs, issues, reviews, repos contributed to, active days, longest streak) for **the last 90 days, the last year, and the year before**
+- **Privacy:** the published [`dataset/developers_v3.csv`](dataset/developers_v3.csv) contains no usernames or free text, only numeric and boolean signals
 
 ---
 
-## 📈 Results (held-out test set, 4,193 developers)
+## 📈 Results
 
-| Model | CV accuracy | Train acc | **Test acc** | Macro-F1 | ROC-AUC |
-|---|---|---|---|---|---|
-| Baseline (majority class) | 0.345 | 0.345 | 0.345 | 0.171 | 0.500 |
-| **Logistic Regression ✅** | **0.635** | **0.636** | **0.636** | **0.630** | **0.817** |
-| Random Forest | 0.629 | 0.826 | 0.628 | 0.625 | 0.810 |
-| XGBoost | 0.634 | 0.721 | 0.640 | 0.635 | 0.817 |
+### Task 1: Visibility risk (test set: 4,187 developers)
 
-- All models beat the baseline by **about 30 points**.
-- **Logistic Regression was selected**: it ties XGBoost on CV, shows **no overfitting** (train ≈ test), and its SHAP explanations are exact.
-- Errors sit mostly in the Medium class. The model almost never confuses High risk with Low risk.
-- An honest ~64% on 3 classes is expected for profile-only signals. Visibility also depends on things a profile doesn't show (talks, blogs, employer brand).
+| Model | CV acc | Train acc | **Test acc** | Macro-F1 | ROC-AUC | |
+|---|---|---|---|---|---|---|
+| Baseline (majority class) | 0.410 | 0.410 | 0.410 | 0.194 | 0.500 | |
+| Logistic Regression | 0.672 | 0.676 | 0.676 | 0.668 | 0.849 | |
+| Random Forest | 0.670 | 0.923 | 0.684 | 0.679 | 0.849 | benchmark, overfits |
+| XGBoost | 0.682 | 0.834 | 0.694 | 0.690 | 0.859 | benchmark |
+| **XGBoost (monotonic, ordinal) ✅** | **0.677** | **0.733** | **0.689** | **0.684** | **0.852** | **deployed** |
 
-<p align="center"><img src="reports/shap_summary_high_risk.png" width="560"></p>
+**Why not the plain XGBoost (0.5 points higher)?** Its explanations were contradictory. On a real profile it said "5 new repos *raises* your risk" while also advising "publish more work". The deployed model:
+- is **ordinal**: two binary models for P(≥ Medium) and P(≥ Low), so it respects High < Medium < Low;
+- has **monotonic constraints**: more commits, PRs, repos, licenses and so on can only *lower* risk.
+
+The trade-off is 0.5 points of accuracy for explanations that are guaranteed to be logical, plus less overfitting (73% train vs 83%).
+
+| Class | Precision | Recall | F1 |
+|---|---|---|---|
+| High risk | 0.74 | 0.75 | 0.74 |
+| Medium risk | 0.54 | 0.56 | 0.55 |
+| Low risk | 0.78 | 0.75 | 0.76 |
+
+<p align="center"><img src="reports/shap_summary_high_risk.png" width="600"></p>
+
+### Task 2: Activity decline risk (test set: 3,090 developers, 17.9% at risk)
+
+| Model | CV PR-AUC | Test PR-AUC | ROC-AUC | At-risk precision | At-risk recall | F1 |
+|---|---|---|---|---|---|---|
+| Baseline (flag everyone) | 0.179 | 0.179 | 0.500 | 0.179 | 1.000 | 0.304 |
+| Logistic Regression (balanced) | 0.292 | 0.282 | 0.668 | 0.257 | 0.588 | 0.358 |
+| Random Forest (balanced) | 0.298 | 0.287 | 0.677 | 0.272 | 0.592 | 0.372 |
+| XGBoost | 0.293 | 0.284 | 0.681 | 0.274 | 0.625 | 0.381 |
+| **XGBoost (weighted) ✅** | **0.298** | **0.285** | **0.682** | **0.267** | **0.657** | **0.380** |
+
+- The decision threshold (0.476) was tuned on out-of-fold *training* predictions; the test set was used once.
+- **Reading it honestly:** the model catches 2 in 3 developers who are about to slow down, and 27% of its flags are correct, against an 18% base rate. That's a useful early-warning screen, not a precise predictor.
+- **What didn't work:** the first version used 3 classes (Inactive / Declining / Active). With only 2% Inactive, every model learned to predict "Active" for everyone: 82% accuracy, but it caught only 1–2% of decliners. Accuracy hid the failure, so the task was redesigned around recall and PR-AUC.
+
+<p align="center"><img src="reports/decline/shap_summary_high_risk.png" width="600"></p>
+
+---
 
 ## 🔍 Key Insights
 
-1. **Publishing cadence (`repos_per_year`) is the strongest controllable lever.** Steady output lowers risk.
-2. **Following others** is strongly associated with visibility, because networking is reciprocal.
-3. **Account age** matters: newer developers start behind and need to compensate with cadence.
-4. **Profile basics:** only 21% of high-risk profiles have a bio, against 59% of low-risk ones.
+**Visibility** (medians, High-risk vs Low-risk developers):
 
-*These are associations from a snapshot, not causal effects.*
+| Signal | High risk | Low risk |
+|---|---|---|
+| Original repos | 2 | 31 |
+| Active days in the last year | 12 | 156 |
+| Pull requests in the last year | 1 | 24 |
+| Original repos with a license | 0% | 43% |
+| Pinned repos | 0 | 4 |
+| Developers followed | 0 | 15 |
+| Has a website/blog link | 14% | 61% |
+| Has a bio | 22% | 56% |
+
+1. **Volume of original work matters most:** total projects, original repos and gists.
+2. **Repo hygiene is a cheap, strong signal:** licenses, topics and descriptions all lower risk.
+3. **Community activity:** PR reviews and following others go with visibility, because networking is reciprocal.
+4. **Private work is invisible:** a high share of private contributions *raises* visibility risk.
+
+**Decline:**
+- Developers active on **fewer than 40 days** last year are **3.7× more likely to decline** than those active on 200+ days (27.9% vs 7.5%).
+- **Long streaks with few active days** point to burst-style contributors, who are more likely to drop off.
+
+*All findings are associations, not causal effects.*
 
 ---
 
 ## 📁 Project Structure
 
 ```text
-├── GitHub_Developer_Visibility_Risk_Pipeline.ipynb   # full walkthrough, executed
+├── GitHub_Developer_Visibility_Risk_Pipeline.ipynb   # v2 walkthrough (incl. v1 leakage analysis)
 ├── src/
-│   ├── collect.py     # resumable data collection (v3: profiles, repos, stars, activity)
-│   ├── github_api.py  # GitHub REST + GraphQL client, query and parser
-│   ├── features.py    # feature engineering, target bands, leakage guard
-│   ├── train.py       # CV model comparison, selection, SHAP, saves model + reports
-│   ├── explain.py     # exact per-feature contributions
-│   └── predict.py     # score any GitHub username (visibility or decline task)
-├── models/visibility_risk_model.joblib
-├── reports/           # metrics.json, confusion matrix, SHAP plots
-├── dataset/developers_features_engineered.csv
-├── examples/sample_profile.json
-├── tests/test_pipeline.py
+│   ├── collect.py     # resumable 2-phase data collection (usernames -> GraphQL per developer)
+│   ├── github_api.py  # REST + GraphQL client, query, parser
+│   ├── features.py    # targets, feature sets, per-task leakage guards
+│   ├── models.py      # monotonic ordinal XGBoost, thresholded at-risk model
+│   ├── train.py       # CV model comparison, selection rules, SHAP, saves model + reports
+│   ├── explain.py     # per-feature contributions (linear, ordinal, tree)
+│   └── predict.py     # score any GitHub username (both tasks)
+├── models/
+│   ├── visibility_risk_model.joblib      # v3, needs GITHUB_TOKEN
+│   ├── activity_decline_model.joblib     # v3, needs GITHUB_TOKEN
+│   └── visibility_risk_model_v2.joblib   # profile-only, works without a token
+├── reports/           # visibility metrics + plots; reports/decline/, reports/v2/
+├── dataset/
+│   ├── developers_v3.csv                 # v3 dataset (anonymised)
+│   └── developers_features_engineered.csv  # v2 dataset
+├── tests/             # leakage guards, targets, GraphQL parsing, prediction
 └── legacy/            # v1 notebook (leaky, kept for reference)
 ```
 
 ## 🚀 How to Run
 
 ```bash
-git clone https://github.com/tashok7003/GitHub-Developer-Productivity-Risk-Prediction-using-Behavioral-Analytics.git
-cd GitHub-Developer-Productivity-Risk-Prediction-using-Behavioral-Analytics
 pip install -r requirements.txt
 
-python src/train.py                                   # retrain + regenerate reports/
-python src/predict.py --username octocat              # score a live profile
-python src/predict.py --profile-json examples/sample_profile.json --format json
-python -m pytest -q                                   # leakage + pipeline tests
+# Train (≈2 min each)
+python src/train.py --data dataset/developers_v3.csv --task visibility
+python src/train.py --data dataset/developers_v3.csv --task decline
+
+# Predict (v3 models read activity via GraphQL -> needs a token, no scopes)
+export GITHUB_TOKEN=ghp_xxx                # Windows PowerShell: $env:GITHUB_TOKEN="ghp_xxx"
+python src/predict.py --username octocat
+python src/predict.py --username octocat --task decline
+
+python -m pytest -q
 ```
+Without a token, `predict.py --username` falls back to the profile-only v2 model.
 
-Set `GITHUB_TOKEN` to raise the GitHub API rate limit from 60 to 5,000 requests per hour.
+## 🌙 Collecting fresh data
 
-## 🌙 Collecting v3 data (overnight run)
-
-**What it collects, per developer, in one GraphQL call:**
-- **Profile:** followers, following, repos, gists, account age, bio, company, location, website, hireable
-- **Repositories (up to 100 original repos):** stars, forks received, descriptions, topics, licenses, demo links, languages, last push, repos created this year, pinned repos, profile README
-- **Activity for 3 windows** (last 90 days, last year, previous year): commits, pull requests, issues, PR reviews, repos contributed to, private contributions, total contributions, active days, longest streak
-
-**Steps:**
-1. Create a token at [github.com/settings/tokens](https://github.com/settings/tokens) → *Generate new token (classic)* → **no scopes needed**.
-2. Set it in your terminal:
-   ```powershell
-   $env:GITHUB_TOKEN="ghp_xxx"          # Windows PowerShell
-   ```
-   ```bash
-   export GITHUB_TOKEN=ghp_xxx          # Mac / Linux
-   ```
-3. Start the collection (it stops by itself when done):
-   ```bash
-   pip install -r requirements.txt
-   python src/collect.py --target 21000
-   ```
-   - Speed is about **2,000–2,500 developers/hour** (GitHub's GraphQL limit), so 21,000 takes **8–10 hours**. Use `--target 10000` for a ~4–5 hour run.
-   - It is **resumable**: if the laptop sleeps or you press Ctrl+C, run the same command again and it continues where it stopped.
-   - Keep the laptop plugged in and disable sleep for the night.
-4. In the morning, create the anonymised dataset and train both models:
-   ```bash
-   python src/collect.py --publish                                         # -> dataset/developers_v3.csv
-   python src/train.py --data dataset/developers_v3.csv --task visibility
-   python src/train.py --data dataset/developers_v3.csv --task decline
-   python src/predict.py --username <github-user>                           # needs GITHUB_TOKEN
-   python src/predict.py --username <github-user> --task decline
-   ```
-
-Only `dataset/developers_v3.csv` (no usernames or free text) should be committed. `usernames.txt` and `developers_v3_raw.csv` are git-ignored.
+```bash
+export GITHUB_TOKEN=ghp_xxx                # github.com/settings/tokens, classic, no scopes
+python src/collect.py --target 21000       # ~2,000-2,500 developers/hour, resumable
+python src/collect.py --publish            # -> dataset/developers_v3.csv (anonymised)
+```
+If it stops (sleep, Ctrl+C, network), run the same command again and it continues where it left off. `usernames.txt` and `developers_v3_raw.csv` contain usernames and are git-ignored.
 
 ## 🛠️ Tech Stack
-Python · Pandas · NumPy · Scikit-learn · XGBoost · SHAP · Matplotlib · Seaborn · Joblib · GitHub REST & GraphQL APIs · Pytest
+Python · Pandas · NumPy · Scikit-learn · XGBoost (monotonic constraints) · SHAP · Matplotlib · Joblib · GitHub REST & GraphQL APIs · Pytest
 
 ## 🧭 Limitations & Next Steps
-- **Snapshot data (v2)** shows association, not causation. v3 adds a time-based task (activity decline) that predicts this year's activity from last year's.
-- **Sampling bias:** sampled via large OSS repos, so the developers are more active than the average GitHub user.
-- **Public activity only:** private work appears only when a developer chooses to show private contributions.
-- **v3 results pending:** the v3 scraper is complete and tested; the models will be retrained once collection finishes.
+- **Sampling bias:** developers sampled via large OSS projects are more active than the average GitHub user (82% stayed active).
+- **Public signals only:** private work appears only when a developer shows private contributions.
+- **Decline signal is moderate (ROC-AUC 0.68).** Yearly totals hide trends *within* the year. *Next:* store monthly contribution counts (already returned by the API) to capture slow-downs as they start.
+- **Medium visibility is the hardest class (F1 0.55):** 20–99 followers is a blurry middle ground.
 
 ---
 

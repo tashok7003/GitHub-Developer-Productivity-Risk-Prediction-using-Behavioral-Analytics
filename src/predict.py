@@ -25,7 +25,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from explain import contributions  # noqa: E402
-from features import TASKS, from_github_profile, from_graphql_user  # noqa: E402
+from features import PROFILE_ONLY_MODEL, TASKS, from_github_profile, from_graphql_user  # noqa: E402
 
 MODEL_PATH = ROOT / "models" / TASKS["visibility"]["model_file"]   # kept for v2 notebook
 
@@ -150,15 +150,20 @@ def score(profile: dict | None = None, model_path: Path | None = None, top_k: in
         login, followers = graphql_user["login"], graphql_user["followers"]["totalCount"]
         stars = int(X["total_stars"].iloc[0]) if "total_stars" in X else None
     else:
-        if bundle.get("needs_graphql"):
-            raise ValueError("This model needs GitHub activity data: use graphql_user=fetch_graphql_user(name)")
+        if bundle.get("needs_graphql"):        # REST profile only -> use the profile-only model
+            fallback = ROOT / "models" / PROFILE_ONLY_MODEL
+            if task != "visibility" or not fallback.exists():
+                raise ValueError("This model needs GitHub activity data: use graphql_user=fetch_graphql_user(name)")
+            bundle = joblib.load(fallback)
+            model, feats = bundle["model"], bundle["features"]
+            short, names = bundle.get("class_short", short), bundle.get("class_names", names)
         X = from_github_profile(profile)
         login, followers, stars = profile.get("login"), profile.get("followers"), None
     X = X[feats]
     proba = model.predict_proba(X)[0]
-    cls = int(np.argmax(proba))
+    cls = int(model.predict(X)[0])         # uses the tuned threshold for the decline model
     c = contributions(model, X)[0]          # (features, classes)
-    toward_risk = c[:, 0] - c[:, 2]        # pushes towards class 0 (highest risk) vs class 2
+    toward_risk = c[:, 0] - c[:, -1]       # pushes towards class 0 (the risk class)
     order = np.argsort(-toward_risk)
     raising = [feats[i] for i in order if toward_risk[i] > 0][:top_k]
     lowering = [feats[i] for i in order[::-1] if toward_risk[i] < 0][:top_k]
@@ -176,8 +181,18 @@ def score(profile: dict | None = None, model_path: Path | None = None, top_k: in
         "advice": advice,
         "model": bundle["model_name"],
         "model_test_accuracy": round(bundle["test_metrics"]["test_accuracy"], 3),
+        "model_summary": _summary(bundle),
         "target": bundle.get("target", "followers-only: High 0-19 | Medium 20-99 | Low 100+"),
     }
+
+
+def _summary(b: dict) -> str:
+    m = b["test_metrics"]
+    if b.get("task") == "decline":
+        return (f"Model: {b['model_name']} | catches {m['test_recall_at_risk']:.0%} of at-risk developers; "
+                f"{m['test_precision_at_risk']:.0%} of those flagged really decline "
+                f"(base rate {m['at_risk_rate']:.0%})")
+    return f"Model: {b['model_name']} (test accuracy {m['test_accuracy']:.0%}, 3 classes)"
 
 
 def _val(X, f):
@@ -203,7 +218,7 @@ def to_text(r: dict) -> str:
     ]
     if r["advice"]:
         lines += ["", "What to change:", *[f"  {i}. {a}" for i, a in enumerate(r["advice"], 1)]]
-    lines += ["", f"Model: {r['model']} (test accuracy {r['model_test_accuracy']:.0%}, 3 classes)"]
+    lines += ["", r["model_summary"]]
     return "\n".join(lines)
 
 
@@ -224,7 +239,7 @@ def main() -> None:
     elif a.profile_json:
         fh = sys.stdin if a.profile_json == "-" else open(a.profile_json)
         r = score(json.load(fh), a.model, task=a.task)
-    elif bundle.get("needs_graphql"):
+    elif bundle.get("needs_graphql") and (os.environ.get("GITHUB_TOKEN") or a.task != "visibility"):
         r = score(graphql_user=fetch_graphql_user(a.username), model_path=a.model, task=a.task)
     else:
         profile = fetch_profile(a.username)

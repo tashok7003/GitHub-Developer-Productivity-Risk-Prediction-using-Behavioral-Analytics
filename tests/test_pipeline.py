@@ -50,7 +50,7 @@ def test_decline_target():
     df = pd.DataFrame({"contributions_prev_1y": [100, 100, 100, 100, 3],
                        "contributions_1y":      [0,   40,  60,  300, 0]})
     y = make_decline_target(df)
-    assert y[:4].tolist() == [0, 1, 2, 2] and np.isnan(y[4])
+    assert y[:4].tolist() == [0, 0, 1, 1] and np.isnan(y[4])
 
 
 # ---------------------------------------------------------------- GraphQL parsing

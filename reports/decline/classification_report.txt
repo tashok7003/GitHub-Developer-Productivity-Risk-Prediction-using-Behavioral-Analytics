@@ -1,0 +1,13 @@
+XGBoost (weighted)
+At risk = this year's contributions < 50% of last year's | Active = rest (only developers with 10+ contributions the year before)
+
+                                precision    recall  f1-score   support
+
+At risk (declining or stopped)       0.27      0.66      0.38       554
+    Active (stable or growing)       0.89      0.61      0.72      2536
+
+                      accuracy                           0.62      3090
+                     macro avg       0.58      0.63      0.55      3090
+                  weighted avg       0.78      0.62      0.66      3090
+
+Decision threshold on P(at risk): 0.476 (tuned on out-of-fold training predictions)

@@ -1,0 +1,90 @@
+{
+  "task": "visibility",
+  "selected_model": "XGBoost (monotonic, ordinal)",
+  "target": "followers-only: High 0-19 | Medium 20-99 | Low 100+",
+  "features": [
+    "public_repos",
+    "public_gists",
+    "total_projects",
+    "repos_per_year",
+    "project_density",
+    "repo_gist_ratio",
+    "account_age_days",
+    "following",
+    "bio_length",
+    "has_bio",
+    "has_company",
+    "has_location",
+    "hireable",
+    "profile_completeness"
+  ],
+  "models": {
+    "Baseline (majority class)": {
+      "deployable": false,
+      "cv_accuracy": 0.3445829109772822,
+      "cv_f1_macro": 0.170849963045085,
+      "train_accuracy": 0.3445829109772822,
+      "test_accuracy": 0.3446219890293346,
+      "test_f1_macro": 0.17086437270899846,
+      "test_roc_auc_ovr": 0.5
+    },
+    "Logistic Regression": {
+      "deployable": true,
+      "cv_accuracy": 0.635203625305587,
+      "cv_f1_macro": 0.6287614043903242,
+      "train_accuracy": 0.6357998926718741,
+      "test_accuracy": 0.635821607440973,
+      "test_f1_macro": 0.6304569243070944,
+      "test_roc_auc_ovr": 0.8165637703804577
+    },
+    "Random Forest": {
+      "deployable": false,
+      "cv_accuracy": 0.6286446842764295,
+      "cv_f1_macro": 0.624036955817077,
+      "train_accuracy": 0.8255321686244111,
+      "test_accuracy": 0.6281898402098736,
+      "test_f1_macro": 0.6245167219007177,
+      "test_roc_auc_ovr": 0.8103465776388333
+    },
+    "XGBoost": {
+      "deployable": false,
+      "cv_accuracy": 0.6337129568898694,
+      "cv_f1_macro": 0.6286581667699371,
+      "train_accuracy": 0.7206487388945203,
+      "test_accuracy": 0.6403529692344383,
+      "test_f1_macro": 0.6353925958483401,
+      "test_roc_auc_ovr": 0.8166120002050663
+    },
+    "XGBoost (monotonic, ordinal)": {
+      "deployable": true,
+      "cv_accuracy": 0.6346669846759286,
+      "cv_f1_macro": 0.6307794461919888,
+      "train_accuracy": 0.6732454832747004,
+      "test_accuracy": 0.6396374910565228,
+      "test_f1_macro": 0.6363206660073505,
+      "test_roc_auc_ovr": 0.8188709267957767
+    }
+  },
+  "top_drivers": {
+    "total_projects": 1.348,
+    "following": 1.2557,
+    "account_age_days": 1.0827,
+    "public_gists": 0.5795,
+    "bio_length": 0.5329,
+    "has_company": 0.3913,
+    "public_repos": 0.3775,
+    "repo_gist_ratio": 0.3217,
+    "profile_completeness": 0.2265,
+    "hireable": 0.1832,
+    "repos_per_year": 0.1681,
+    "project_density": 0.1358,
+    "has_bio": 0.0775,
+    "has_location": 0.0491
+  },
+  "n_rows": 20964,
+  "class_balance": {
+    "High": 7224,
+    "Medium": 6792,
+    "Low": 6948
+  }
+}

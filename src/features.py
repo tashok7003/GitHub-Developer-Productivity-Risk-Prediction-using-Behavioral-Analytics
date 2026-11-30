@@ -38,12 +38,15 @@ TASKS = {
         "report_dir": "reports",
     },
     "decline": {
-        "classes": {0: "Inactive (stopped contributing)", 1: "Declining (<50% of last year)", 2: "Active (stable or growing)"},
-        "short": {0: "Inactive", 1: "Declining", 2: "Active"},
+        "classes": {0: "At risk (declining or stopped)", 1: "Active (stable or growing)"},
+        "short": {0: "At risk", 1: "Active"},
         "model_file": "activity_decline_model.joblib",
         "report_dir": "reports/decline",
     },
 }
+# Profile-only model (v2 data, works without a GitHub token) is kept next to the v3 model.
+PROFILE_ONLY_MODEL = "visibility_risk_model_v2.joblib"
+
 # Backwards-compatible names used by the v2 notebook.
 CLASS_NAMES = TASKS["visibility"]["classes"]
 CLASS_SHORT = TASKS["visibility"]["short"]
@@ -70,19 +73,20 @@ def make_target(data: pd.DataFrame | pd.Series) -> pd.Series:
 
 
 def make_decline_target(df: pd.DataFrame, min_prev: int = 10) -> pd.Series:
-    """Activity decline: 0 = Inactive, 1 = Declining, 2 = Active.
+    """Activity decline: 0 = At risk, 1 = Active.
 
-    Only developers with at least `min_prev` public contributions in the previous
-    year are labelled (you can't decline from nothing); others get NaN and are dropped.
-        Inactive  : 0 contributions in the last year
-        Declining : last year < 50% of the previous year
-        Active    : otherwise
+    Only developers with at least `min_prev` contributions in the previous year are
+    labelled (you can't decline from nothing); others get NaN and are dropped.
+        At risk : last year's contributions < 50% of the previous year's (includes
+                  developers who stopped completely)
+        Active  : otherwise
+    A 3-class version (Inactive / Declining / Active) was tried first: only 2% of
+    developers were Inactive and the model learned to predict "Active" for everyone.
     """
     prev = pd.to_numeric(df["contributions_prev_1y"], errors="coerce").fillna(0)
     cur = pd.to_numeric(df["contributions_1y"], errors="coerce").fillna(0)
-    y = pd.Series(2.0, index=df.index)
-    y[cur < 0.5 * prev] = 1
-    y[cur == 0] = 0
+    y = pd.Series(1.0, index=df.index)
+    y[cur < 0.5 * prev] = 0
     y[prev < min_prev] = np.nan
     return y
 
@@ -95,8 +99,8 @@ def target_for(task: str, df: pd.DataFrame) -> tuple[pd.Series, str]:
     if task == "decline":
         if "contributions_prev_1y" not in df:
             raise SystemExit("The decline task needs v3 data (run src/collect.py first).")
-        return make_decline_target(df), ("Inactive = 0 contributions last year | Declining = <50% of previous "
-                                         "year | Active = rest (only developers with 10+ contributions the year before)")
+        return make_decline_target(df), ("At risk = this year's contributions < 50% of last year's | Active = rest "
+                                         "(only developers with 10+ contributions the year before)")
     raise SystemExit(f"Unknown task {task!r}")
 
 
