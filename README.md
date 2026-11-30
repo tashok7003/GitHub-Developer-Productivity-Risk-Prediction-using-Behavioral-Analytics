@@ -212,6 +212,7 @@ Python · Pandas · NumPy · Scikit-learn · XGBoost (monotonic constraints) · 
 The trained models power [**GitHub Profile Audit**](https://github.com/tashok7003/github-profile-audit), installable in Claude Code (`/plugin install github-profile-audit --marketplace tashok7003/github-profile-audit`) and the Claude app (skill ZIP).
 - The models are exported from this repo to JSON and scored in pure Python, so there's nothing to install. Its tests show identical predictions to the models here.
 - Each exported model records the commit of this repo it came from.
+- **Live benchmark:** on 150 fresh, random GitHub users that weren't in the training data, visibility accuracy is **59.3%** (baseline 49.3%, severe errors 6.7%), 9.5 points below the test set. The training sample (contributors to large open-source projects) is more active than typical users. Retraining with random users is the next step.
 
 ## 🧭 Limitations & Next Steps
 - **Sampling bias:** developers sampled via large OSS projects are more active than the average GitHub user (82% stayed active).
