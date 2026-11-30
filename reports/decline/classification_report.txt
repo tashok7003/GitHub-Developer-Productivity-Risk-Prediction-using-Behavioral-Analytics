@@ -3,11 +3,11 @@ At risk = this year's contributions < 50% of last year's | Active = rest (only d
 
                                 precision    recall  f1-score   support
 
-At risk (declining or stopped)       0.27      0.66      0.38       554
-    Active (stable or growing)       0.89      0.61      0.72      2536
+At risk (declining or stopped)       0.27      0.63      0.38       554
+    Active (stable or growing)       0.89      0.63      0.73      2536
 
-                      accuracy                           0.62      3090
-                     macro avg       0.58      0.63      0.55      3090
-                  weighted avg       0.78      0.62      0.66      3090
+                      accuracy                           0.63      3090
+                     macro avg       0.58      0.63      0.56      3090
+                  weighted avg       0.78      0.63      0.67      3090
 
-Decision threshold on P(at risk): 0.476 (tuned on out-of-fold training predictions)
+Decision threshold on P(at risk): 0.492 (tuned on out-of-fold training predictions)

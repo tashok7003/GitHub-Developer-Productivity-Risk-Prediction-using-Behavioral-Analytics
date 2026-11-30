@@ -49,37 +49,37 @@
     "XGBoost": {
       "deployable": false,
       "cv_accuracy": 0.6337129568898694,
-      "cv_f1_macro": 0.6286581667699371,
-      "train_accuracy": 0.7206487388945203,
+      "cv_f1_macro": 0.6286172937357025,
+      "train_accuracy": 0.7215431399439509,
       "test_accuracy": 0.6403529692344383,
-      "test_f1_macro": 0.6353925958483401,
-      "test_roc_auc_ovr": 0.8166120002050663
+      "test_f1_macro": 0.6356101397023276,
+      "test_roc_auc_ovr": 0.8165336950646159
     },
     "XGBoost (monotonic, ordinal)": {
       "deployable": true,
-      "cv_accuracy": 0.6346669846759286,
-      "cv_f1_macro": 0.6307794461919888,
-      "train_accuracy": 0.6732454832747004,
-      "test_accuracy": 0.6396374910565228,
-      "test_f1_macro": 0.6363206660073505,
-      "test_roc_auc_ovr": 0.8188709267957767
+      "cv_accuracy": 0.6373501878242204,
+      "cv_f1_macro": 0.6337468112128835,
+      "train_accuracy": 0.6735436169578439,
+      "test_accuracy": 0.6389220128786072,
+      "test_f1_macro": 0.6353650913320007,
+      "test_roc_auc_ovr": 0.8183949722864328
     }
   },
   "top_drivers": {
-    "total_projects": 1.348,
-    "following": 1.2557,
-    "account_age_days": 1.0827,
-    "public_gists": 0.5795,
-    "bio_length": 0.5329,
-    "has_company": 0.3913,
-    "public_repos": 0.3775,
-    "repo_gist_ratio": 0.3217,
-    "profile_completeness": 0.2265,
-    "hireable": 0.1832,
-    "repos_per_year": 0.1681,
-    "project_density": 0.1358,
-    "has_bio": 0.0775,
-    "has_location": 0.0491
+    "following": 1.2603,
+    "total_projects": 1.2435,
+    "account_age_days": 1.0623,
+    "public_gists": 0.606,
+    "bio_length": 0.5361,
+    "public_repos": 0.4584,
+    "has_company": 0.3864,
+    "repo_gist_ratio": 0.3083,
+    "profile_completeness": 0.2425,
+    "hireable": 0.1864,
+    "repos_per_year": 0.166,
+    "project_density": 0.1501,
+    "has_bio": 0.069,
+    "has_location": 0.0504
   },
   "n_rows": 20964,
   "class_balance": {

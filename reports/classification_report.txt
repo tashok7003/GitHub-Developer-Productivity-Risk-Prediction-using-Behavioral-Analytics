@@ -4,8 +4,8 @@ combined: High = <20 followers AND <10 stars | Low = 100+ followers OR 100+ star
                             precision    recall  f1-score   support
 
 High Risk (low visibility)       0.74      0.75      0.74      1163
-               Medium Risk       0.54      0.56      0.55      1307
-Low Risk (high visibility)       0.78      0.75      0.76      1717
+               Medium Risk       0.53      0.55      0.54      1307
+Low Risk (high visibility)       0.78      0.75      0.77      1717
 
                   accuracy                           0.69      4187
                  macro avg       0.68      0.68      0.68      4187
