@@ -5,8 +5,8 @@ Two models built on data I collected myself through GitHub's REST and GraphQL AP
 
 | Model | Question it answers | Result (held-out test set) |
 |---|---|---|
-| **Visibility risk** | Will this developer *and their work* go unnoticed? | **68.9% accuracy** on 3 classes (baseline 41.0%), ROC-AUC **0.852** |
-| **Activity decline risk** | Will a developer who was active last year slow down this year? | Catches **66%** of at-risk developers at **1.5×** the base-rate precision, ROC-AUC **0.682** |
+| **Visibility risk** | Will this developer *and their work* go unnoticed? | **68.8% accuracy** on 3 classes (baseline 41.0%), ROC-AUC **0.853** |
+| **Activity decline risk** | Will a developer who was active last year slow down this year? | Catches **63%** of at-risk developers at **1.5×** the base-rate precision, ROC-AUC **0.681** |
 
 ```text
 $ python src/predict.py --username <github-user>
@@ -60,7 +60,7 @@ For the 15,450 developers with 10+ contributions in the previous year:
 |---|---|---|
 | v1 | Label (`stability_score`) was computed *from the model's own inputs* | 99% ❌ (target leakage: a depth-2 tree on the formula alone scores 99.98%) |
 | v2 | Real target (follower bands), follower-derived inputs removed, proper CV | 63.6% ✅ |
-| **v3** | New scraper: stars, repo quality, 2 years of commits, PRs, issues and reviews. Monotonic model. New decline task | **68.9%** ✅ |
+| **v3** | New scraper: stars, repo quality, 2 years of commits, PRs, issues and reviews. Monotonic model. New decline task | **68.8%** ✅ |
 
 v1 and v2 are kept on the `main` and `v2` branches.
 
@@ -87,20 +87,20 @@ v1 and v2 are kept on the `main` and `v2` branches.
 | Baseline (majority class) | 0.410 | 0.410 | 0.410 | 0.194 | 0.500 | |
 | Logistic Regression | 0.672 | 0.676 | 0.676 | 0.668 | 0.849 | |
 | Random Forest | 0.670 | 0.923 | 0.684 | 0.679 | 0.849 | benchmark, overfits |
-| XGBoost | 0.682 | 0.834 | 0.694 | 0.690 | 0.859 | benchmark |
-| **XGBoost (monotonic, ordinal) ✅** | **0.677** | **0.733** | **0.689** | **0.684** | **0.852** | **deployed** |
+| XGBoost | 0.685 | 0.833 | 0.696 | 0.691 | 0.859 | benchmark |
+| **XGBoost (monotonic, ordinal) ✅** | **0.678** | **0.735** | **0.688** | **0.684** | **0.853** | **deployed** |
 
-**Why not the plain XGBoost (0.5 points higher)?** Its explanations were contradictory. On a real profile it said "5 new repos *raises* your risk" while also advising "publish more work". The deployed model:
+**Why not the plain XGBoost (0.8 points higher)?** Its explanations were contradictory. On a real profile it said "5 new repos *raises* your risk" while also advising "publish more work". The deployed model:
 - is **ordinal**: two binary models for P(≥ Medium) and P(≥ Low), so it respects High < Medium < Low;
 - has **monotonic constraints**: more commits, PRs, repos, licenses and so on can only *lower* risk.
 
-The trade-off is 0.5 points of accuracy for explanations that are guaranteed to be logical, plus less overfitting (73% train vs 83%).
+The trade-off is 0.8 points of accuracy for explanations that are guaranteed to be logical, plus less overfitting (74% train vs 83%).
 
 | Class | Precision | Recall | F1 |
 |---|---|---|---|
 | High risk | 0.74 | 0.75 | 0.74 |
-| Medium risk | 0.54 | 0.56 | 0.55 |
-| Low risk | 0.78 | 0.75 | 0.76 |
+| Medium risk | 0.53 | 0.55 | 0.54 |
+| Low risk | 0.78 | 0.75 | 0.77 |
 
 <p align="center"><img src="reports/shap_summary_high_risk.png" width="600"></p>
 
@@ -111,11 +111,11 @@ The trade-off is 0.5 points of accuracy for explanations that are guaranteed to 
 | Baseline (flag everyone) | 0.179 | 0.179 | 0.500 | 0.179 | 1.000 | 0.304 |
 | Logistic Regression (balanced) | 0.292 | 0.282 | 0.668 | 0.257 | 0.588 | 0.358 |
 | Random Forest (balanced) | 0.298 | 0.287 | 0.677 | 0.272 | 0.592 | 0.372 |
-| XGBoost | 0.293 | 0.284 | 0.681 | 0.274 | 0.625 | 0.381 |
-| **XGBoost (weighted) ✅** | **0.298** | **0.285** | **0.682** | **0.267** | **0.657** | **0.380** |
+| XGBoost | 0.296 | 0.289 | 0.681 | 0.271 | 0.635 | 0.380 |
+| **XGBoost (weighted) ✅** | **0.299** | **0.288** | **0.681** | **0.269** | **0.630** | **0.377** |
 
-- The decision threshold (0.476) was tuned on out-of-fold *training* predictions; the test set was used once.
-- **Reading it honestly:** the model catches 2 in 3 developers who are about to slow down, and 27% of its flags are correct, against an 18% base rate. That's a useful early-warning screen, not a precise predictor.
+- The decision threshold (0.492) was tuned on out-of-fold *training* predictions; the test set was used once.
+- **Reading it honestly:** the model catches nearly 2 in 3 developers (63%) who are about to slow down, and 27% of its flags are correct, against an 18% base rate. That's a useful early-warning screen, not a precise predictor.
 - **What didn't work:** the first version used 3 classes (Inactive / Declining / Active). With only 2% Inactive, every model learned to predict "Active" for everyone: 82% accuracy, but it caught only 1–2% of decliners. Accuracy hid the failure, so the task was redesigned around recall and PR-AUC.
 
 <p align="center"><img src="reports/decline/shap_summary_high_risk.png" width="600"></p>
@@ -208,7 +208,7 @@ Python · Pandas · NumPy · Scikit-learn · XGBoost (monotonic constraints) · 
 - **Sampling bias:** developers sampled via large OSS projects are more active than the average GitHub user (82% stayed active).
 - **Public signals only:** private work appears only when a developer shows private contributions.
 - **Decline signal is moderate (ROC-AUC 0.68).** Yearly totals hide trends *within* the year. *Next:* store monthly contribution counts (already returned by the API) to capture slow-downs as they start.
-- **Medium visibility is the hardest class (F1 0.55):** 20–99 followers is a blurry middle ground.
+- **Medium visibility is the hardest class (F1 0.54):** 20–99 followers is a blurry middle ground.
 
 ---
 
